@@ -42,7 +42,27 @@ jobs:
       image-tag: ${{ steps.build.outputs.image-tag }}
     steps:
       - uses: actions/checkout@v3
-      
+      # ================= DEBUG START =================
+    - name: Debug GitHub Context
+      run: |
+        echo "Repository      : ${{ github.repository }}"
+        echo "Repository Owner: ${{ github.repository_owner }}"
+        echo "Ref             : ${{ github.ref }}"
+        echo "Ref Name        : ${{ github.ref_name }}"
+        echo "Actor           : ${{ github.actor }}"
+        echo "Event           : ${{ github.event_name }}"
+
+    - name: Check OIDC Token Availability
+      run: |
+        echo "ACTIONS_ID_TOKEN_REQUEST_URL=$ACTIONS_ID_TOKEN_REQUEST_URL"
+
+        if [ -z "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then
+          echo "❌ OIDC Token is NOT available"
+          exit 1
+        else
+          echo "✅ OIDC Token is available"
+        fi
+    # ================= DEBUG END =================
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4  # ✅ CHANGED from v2 to v4
         with:
