@@ -1,53 +1,38 @@
-const express = require("express");
-const app = express();
-const PORT = process.env.PORT || 3000;
-
-app.use(express.json());
-
-// Health check endpoint for ECS
-app.get("/health", (req, res) => {
-  res.status(200).json({
-    status: "healthy",
-    timestamp: new Date().toISOString(),
-    environment: process.env.NODE_ENV || "development",
-  });
+const request = require('supertest');
+const app = require('./app');
+describe('API Tests', () => {
+    test('GET / should return welcome message', async () => {
+        const response = await request(app).get('/');
+        expect(response.statusCode).toBe(200);
+        expect(response.body.message).toContain('CI/CD Pipeline');
+    });
+    test('GET /health should return healthy status', async () => {
+        const response = await request(app).get('/health');
+        expect(response.statusCode).toBe(200);
+        expect(response.body.status).toBe('healthy');
+    });
+    test('GET /api/users should return users', async () => {
+        const response = await request(app).get('/api/users');
+        expect(response.statusCode).toBe(200);
+        expect(Array.isArray(response.body)).toBe(true);
+        expect(response.body.length).toBeGreaterThan(0);
+    });
+    test('POST /api/users should create user', async () => {
+        const user = { name: 'Test User', email: 'test@example.com' };
+        const response = await request(app)
+            .post('/api/users')
+            .send(user);
+        expect(response.statusCode).toBe(201);
+        expect(response.body.name).toBe(user.name);
+        expect(response.body.email).toBe(user.email);
+    });
+    test('POST /api/users should validate required fields', async () => {
+        const response = await request(app)
+            .post('/api/users')
+            .send({ name: 'Test User' });
+        expect(response.statusCode).toBe(400);
+        expect(response.body.error).toBe('Name and email are required');
+    });
 });
 
-// Home endpoint
-app.get("/", (req, res) => {
-  res.json({
-    message: "Siva teja and vivek are working on CI/CD Pipeline",
-    version: process.env.APP_VERSION || "1.0.0",
-    environment: process.env.NODE_ENV || "development",
-  });
-});
 
-// API endpoint
-app.get("/api/users", (req, res) => {
-  res.json([
-    { id: 1, name: "John Doe", email: "john@example.com" },
-    { id: 2, name: "Jane Smith", email: "jane@example.com" },
-  ]);
-});
-
-app.post("/api/users", (req, res) => {
-  const { name, email } = req.body;
-  if (!name || !email) {
-    return res.status(400).json({ error: "Name and email are required" });
-  }
-
-  res.status(201).json({
-    id: Date.now(),
-    name,
-    email,
-    createdAt: new Date().toISOString(),
-  });
-});
-
-if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-    console.log(`Environment: ${process.env.NODE_ENV || "development"}`);
-    console.log(`Version: ${process.env.APP_VERSION || "1.0.0"}`);
-  });
-}
